@@ -178,7 +178,7 @@
 <body class="hanok-bg-pattern antialiased selection:bg-bronze selection:text-obsidian min-h-screen flex flex-col">
 
   <!-- 숨겨진 유튜브 BGM 플레이어 컨테이너 -->
-  <div id="yt-bgm-player" class="fixed -left-[9999px] -top-[9999px] w-1 h-1 pointer-events-none" aria-hidden="true"></div>
+  <div id="yt-bgm-player" class="fixed bottom-0 left-0 w-52 h-32 opacity-0 pointer-events-none -z-10" aria-hidden="true"></div>
 
   <!-- 은은한 동양풍 워터마크 레이어 -->
   <div class="dragon-watermark" aria-hidden="true"></div>
@@ -1003,6 +1003,8 @@
         ytPlayer.pauseVideo();
         updateBgmUi(false);
       } else {
+        if (typeof ytPlayer.unMute === 'function') ytPlayer.unMute();
+        if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(45);
         ytPlayer.playVideo();
         updateBgmUi(true);
       }
@@ -1015,8 +1017,8 @@
 
     window.onYouTubeIframeAPIReady = function () {
       ytPlayer = new YT.Player('yt-bgm-player', {
-        height: '1',
-        width: '1',
+        height: '128',
+        width: '208',
         videoId: YOUTUBE_BGM_ID,
         playerVars: {
           autoplay: 1,
@@ -1028,7 +1030,8 @@
         },
         events: {
           onReady: (e) => {
-            e.target.setVolume(35); // 은은한 배경음 볼륨 (0~100)
+            e.target.unMute();
+            e.target.setVolume(45); // 은은한 배경음 볼륨 (0~100)
             e.target.playVideo();
           },
           onStateChange: (e) => {
@@ -1046,6 +1049,8 @@
     document.addEventListener('click', () => {
       if (!userUnlockedBgm && ytPlayer && typeof ytPlayer.playVideo === 'function' && !isBgmPlaying) {
         userUnlockedBgm = true;
+        if (typeof ytPlayer.unMute === 'function') ytPlayer.unMute();
+        if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(45);
         ytPlayer.playVideo();
       }
     }, { once: true });
