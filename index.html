@@ -18,11 +18,11 @@
         extend: {
           colors: {
             obsidian: '#0E0E0D',
-            surface: '#151513',
-            ivory: '#E8E3D9',
-            stone: '#9C968B',
-            bronze: '#B39A70',
-            line: 'rgba(232, 227, 217, 0.14)',
+            surface: '#161614',
+            ivory: '#F5F1E8',
+            stone: '#C9C2B6',
+            bronze: '#D2B889',
+            line: 'rgba(245, 241, 232, 0.2)',
           },
           fontFamily: {
             display: ['"Cormorant Garamond"', 'serif'],
@@ -35,10 +35,17 @@
     };
   </script>
   <style>
+    html {
+      font-size: 17px;
+    }
+
     body {
       background-color: #0E0E0D;
-      color: #E8E3D9;
+      color: #F5F1E8;
       font-family: 'Noto Sans KR', sans-serif;
+      font-weight: 400;
+      font-size: 1rem;
+      line-height: 1.6;
     }
 
     /* 미세한 건축용 노이즈 그레인 */
@@ -96,7 +103,7 @@
       height: min(820px, 95vw);
       pointer-events: none;
       z-index: 0;
-      opacity: 0.085;
+      opacity: 0.06;
       background-repeat: no-repeat;
       background-position: center;
       background-size: contain;
@@ -147,10 +154,31 @@
       margin: 0 !important;
       max-width: 100% !important;
       width: 100% !important;
+      border-radius: 2px;
+      /* X 기본 파란색 링크의 채도를 살짝 눌러 다크/브론즈 톤에 자연스럽게 맞춤 */
+      filter: saturate(0.45) sepia(0.18) contrast(0.96);
+      transition: filter 0.25s ease;
+    }
+    .twitter-embed-wrapper iframe:hover {
+      filter: saturate(0.85) sepia(0.05) contrast(1);
+    }
+
+    /* 좌측 상단 BGM 버튼 미세 펄스 */
+    @keyframes bgmPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(210, 184, 137, 0.35); }
+      50% { box-shadow: 0 0 0 5px rgba(210, 184, 137, 0); }
+    }
+    .bgm-btn.playing {
+      border-color: #D2B889;
+      color: #D2B889;
+      animation: bgmPulse 2.4s infinite;
     }
   </style>
 </head>
 <body class="hanok-bg-pattern antialiased selection:bg-bronze selection:text-obsidian min-h-screen flex flex-col">
+
+  <!-- 숨겨진 유튜브 BGM 플레이어 컨테이너 -->
+  <div id="yt-bgm-player" class="fixed -left-[9999px] -top-[9999px] w-1 h-1 pointer-events-none" aria-hidden="true"></div>
 
   <!-- 은은한 동양풍 워터마크 레이어 -->
   <div class="dragon-watermark" aria-hidden="true"></div>
@@ -158,30 +186,45 @@
   <!-- 1. 스티키 헤더 & 메인 탭 네비게이션 -->
   <header id="siteHeader" class="sticky top-0 z-40 border-b border-line bg-obsidian/90 backdrop-blur-md transition-all duration-300">
     <div class="max-w-7xl mx-auto px-5 sm:px-10 h-20 flex items-center justify-between gap-4">
-      <!-- 브랜드 마크 -->
-      <button type="button" onclick="switchMainTab('notice')" class="flex items-center gap-3 group text-left shrink-0">
-        <span class="seal-stamp w-6 h-6 text-[11px] rounded-[2px] shrink-0" aria-hidden="true">石</span>
-        <span class="flex items-baseline gap-3">
-          <span class="font-brush text-xl sm:text-2xl tracking-[0.14em] text-ivory">하우징 깎는 돌쇠</span>
-          <span class="hidden md:inline text-[10px] tracking-[0.2em] text-stone uppercase font-display">FFXIV Housing Commission</span>
-        </span>
-      </button>
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- 좌측 상단 BGM 재생/정지 버튼 -->
+        <button id="bgmToggleBtn" type="button" onclick="toggleBgm()" title="BGM 재생 / 정지" aria-label="BGM 재생 또는 정지"
+          class="bgm-btn shrink-0 w-8 h-8 rounded-full border border-line bg-surface/90 text-stone hover:text-ivory hover:border-bronze flex items-center justify-center transition-all">
+          <!-- 재생 아이콘 (정지 상태일 때 표시) -->
+          <svg id="bgmPlayIcon" class="w-3.5 h-3.5 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+          <!-- 정지 아이콘 (재생 상태일 때 표시) -->
+          <svg id="bgmPauseIcon" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+          </svg>
+        </button>
+
+        <!-- 브랜드 마크 -->
+        <button type="button" onclick="switchMainTab('notice')" class="flex items-center gap-3 group text-left shrink-0">
+          <span class="seal-stamp w-6 h-6 text-[11px] rounded-[2px] shrink-0" aria-hidden="true">石</span>
+          <span class="flex items-baseline gap-3">
+            <span class="font-brush text-xl sm:text-2xl tracking-[0.14em] text-ivory">하우징 깎는 돌쇠</span>
+            <span class="hidden md:inline text-[10px] tracking-[0.2em] text-stone uppercase font-display">FFXIV Housing Commission</span>
+          </span>
+        </button>
+      </div>
 
       <!-- 데스크톱 메인 탭 -->
       <nav class="hidden sm:flex items-center gap-6 md:gap-8 h-full">
-        <button type="button" data-tab="notice" onclick="switchMainTab('notice')" class="main-tab-btn active h-full px-1 border-b-2 border-transparent text-xs md:text-sm tracking-[0.08em] text-stone hover:text-ivory transition-colors">공지</button>
-        <button type="button" data-tab="works" onclick="switchMainTab('works')" class="main-tab-btn h-full px-1 border-b-2 border-transparent text-xs md:text-sm tracking-[0.08em] text-stone hover:text-ivory transition-colors">작업물</button>
-        <button type="button" data-tab="rates" onclick="switchMainTab('rates')" class="main-tab-btn h-full px-1 border-b-2 border-transparent text-xs md:text-sm tracking-[0.08em] text-stone hover:text-ivory transition-colors">요금 및 안내</button>
-        <button type="button" data-tab="form" onclick="switchMainTab('form')" class="main-tab-btn h-full px-1 border-b-2 border-transparent text-xs md:text-sm tracking-[0.08em] text-stone hover:text-ivory transition-colors">신청서 양식</button>
+        <button type="button" data-tab="notice" onclick="switchMainTab('notice')" class="main-tab-btn active h-full px-1 border-b-2 border-transparent text-sm md:text-base tracking-[0.06em] text-stone hover:text-ivory transition-colors">공지</button>
+        <button type="button" data-tab="works" onclick="switchMainTab('works')" class="main-tab-btn h-full px-1 border-b-2 border-transparent text-sm md:text-base tracking-[0.06em] text-stone hover:text-ivory transition-colors">작업물</button>
+        <button type="button" data-tab="rates" onclick="switchMainTab('rates')" class="main-tab-btn h-full px-1 border-b-2 border-transparent text-sm md:text-base tracking-[0.06em] text-stone hover:text-ivory transition-colors">요금 및 안내</button>
+        <button type="button" data-tab="form" onclick="switchMainTab('form')" class="main-tab-btn h-full px-1 border-b-2 border-transparent text-sm md:text-base tracking-[0.06em] text-stone hover:text-ivory transition-colors">신청서 양식</button>
       </nav>
     </div>
 
     <!-- 모바일 메인 탭 -->
     <div class="sm:hidden border-t border-line bg-obsidian/95 flex items-center justify-around px-2">
-      <button type="button" data-tab="notice" onclick="switchMainTab('notice')" class="main-tab-btn active py-3 px-2 border-b-2 border-transparent text-xs text-stone">공지</button>
-      <button type="button" data-tab="works" onclick="switchMainTab('works')" class="main-tab-btn py-3 px-2 border-b-2 border-transparent text-xs text-stone">작업물</button>
-      <button type="button" data-tab="rates" onclick="switchMainTab('rates')" class="main-tab-btn py-3 px-2 border-b-2 border-transparent text-xs text-stone">요금 및 안내</button>
-      <button type="button" data-tab="form" onclick="switchMainTab('form')" class="main-tab-btn py-3 px-2 border-b-2 border-transparent text-xs text-stone">신청서 양식</button>
+      <button type="button" data-tab="notice" onclick="switchMainTab('notice')" class="main-tab-btn active py-3 px-2 border-b-2 border-transparent text-sm text-stone">공지</button>
+      <button type="button" data-tab="works" onclick="switchMainTab('works')" class="main-tab-btn py-3 px-2 border-b-2 border-transparent text-sm text-stone">작업물</button>
+      <button type="button" data-tab="rates" onclick="switchMainTab('rates')" class="main-tab-btn py-3 px-2 border-b-2 border-transparent text-sm text-stone">요금 및 안내</button>
+      <button type="button" data-tab="form" onclick="switchMainTab('form')" class="main-tab-btn py-3 px-2 border-b-2 border-transparent text-sm text-stone">신청서 양식</button>
     </div>
   </header>
 
@@ -192,46 +235,46 @@
     <div id="tab-notice" class="tab-panel active space-y-10">
       <section class="pb-10 border-b border-line space-y-4">
         <div class="flex items-center gap-3">
-          <span class="inline-block w-6 h-[1px] bg-bronze/70"></span>
-          <p class="font-display text-xs tracking-[0.26em] text-bronze uppercase">FFXIV Housing Commission</p>
+          <span class="inline-block w-6 h-[1px] bg-bronze/80"></span>
+          <p class="font-display text-xs sm:text-sm tracking-[0.26em] text-bronze uppercase">FFXIV Housing Commission</p>
         </div>
         <div class="flex items-center gap-3.5">
           <h1 class="font-brush text-4xl sm:text-6xl text-ivory tracking-[0.08em]">하우징 깎는 돌쇠</h1>
           <span class="seal-stamp w-8 h-8 text-sm rounded-[2px] shrink-0" title="돌쇠">石</span>
         </div>
-        <p class="text-sm text-stone font-light leading-relaxed max-w-2xl">
+        <p class="text-sm sm:text-base text-stone font-normal leading-relaxed max-w-2xl">
           신청 전 공지사항과 요금 및 안내를 꼭 확인해 주세요. 모든 문의는 하단의 카카오톡 오픈채팅으로만 받습니다.
         </p>
       </section>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <!-- 커미션 슬롯 및 작업 일정 -->
-        <div class="oriental-card border border-line bg-surface/50 p-6 sm:p-8 space-y-4">
+        <div class="oriental-card border border-line bg-surface/85 p-6 sm:p-8 space-y-4">
           <div class="flex items-center justify-between border-b border-line pb-3">
-            <h2 class="font-serif text-lg text-ivory">커미션 슬롯 및 작업 일정</h2>
-            <span class="text-[11px] font-display tracking-[0.18em] text-bronze uppercase">Schedule</span>
+            <h2 class="font-serif text-lg sm:text-xl text-ivory">커미션 슬롯 및 작업 일정</h2>
+            <span class="text-xs font-display tracking-[0.18em] text-bronze uppercase">Schedule</span>
           </div>
-          <p class="text-sm text-stone font-light leading-relaxed">
+          <p class="text-sm text-ivory/90 font-normal leading-relaxed">
             상시 모집 중입니다. 실시간 모집 여부는 하우징 계정(X) 닉네임으로 안내해 드립니다.
           </p>
         </div>
 
         <!-- 하우징 계정 및 문의 채널 -->
-        <div class="oriental-card border border-line bg-surface/50 p-6 sm:p-8 space-y-4">
+        <div class="oriental-card border border-line bg-surface/85 p-6 sm:p-8 space-y-4">
           <div class="flex items-center justify-between border-b border-line pb-3">
-            <h2 class="font-serif text-lg text-ivory">하우징 계정 및 문의 채널</h2>
-            <span class="text-[11px] font-display tracking-[0.18em] text-bronze uppercase">Contact</span>
+            <h2 class="font-serif text-lg sm:text-xl text-ivory">하우징 계정 및 문의 채널</h2>
+            <span class="text-xs font-display tracking-[0.18em] text-bronze uppercase">Contact</span>
           </div>
-          <div class="space-y-3 text-sm font-light">
+          <div class="space-y-3 text-sm font-normal">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 py-1.5 border-b border-line/60">
               <span class="text-stone">하우징 계정 (X)</span>
-              <a href="https://x.com/ChakssUd" target="_blank" rel="noopener noreferrer" class="text-ivory hover:text-bronze transition-colors underline underline-offset-4 decoration-bronze/50">
+              <a href="https://x.com/ChakssUd" target="_blank" rel="noopener noreferrer" class="text-ivory hover:text-bronze transition-colors underline underline-offset-4 decoration-bronze/70">
                 x.com/ChakssUd
               </a>
             </div>
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 py-1.5">
               <span class="text-stone">문의 (카카오톡 전용)</span>
-              <a href="https://open.kakao.com/o/szhjtrdf" target="_blank" rel="noopener noreferrer" class="text-ivory hover:text-bronze transition-colors underline underline-offset-4 decoration-bronze/50">
+              <a href="https://open.kakao.com/o/szhjtrdf" target="_blank" rel="noopener noreferrer" class="text-ivory hover:text-bronze transition-colors underline underline-offset-4 decoration-bronze/70">
                 open.kakao.com/o/szhjtrdf
               </a>
             </div>
@@ -239,12 +282,12 @@
         </div>
 
         <!-- 작업 스타일 및 주의사항 -->
-        <div class="oriental-card border border-line bg-surface/50 p-6 sm:p-8 space-y-4">
+        <div class="oriental-card border border-line bg-surface/85 p-6 sm:p-8 space-y-4">
           <div class="flex items-center justify-between border-b border-line pb-3">
-            <h2 class="font-serif text-lg text-ivory">작업 스타일 및 주의사항</h2>
-            <span class="text-[11px] font-display tracking-[0.18em] text-bronze uppercase">Notice</span>
+            <h2 class="font-serif text-lg sm:text-xl text-ivory">작업 스타일 및 주의사항</h2>
+            <span class="text-xs font-display tracking-[0.18em] text-bronze uppercase">Notice</span>
           </div>
-          <ul class="space-y-2.5 text-sm text-stone font-light leading-relaxed list-disc pl-4">
+          <ul class="space-y-2.5 text-sm sm:text-base text-ivory/90 font-normal leading-relaxed list-disc pl-4">
             <li>한 층에 가구를 몰아넣어 밀도를 높이는 스타일을 선호하며, 띄우기 작업이 필수로 들어갑니다.</li>
             <li>먹튀·잠수·지각 이력이 일절 없습니다. 시간 약속을 중요시하므로 신청자님께서도 약속을 잘 지켜주시면 감사하겠습니다.</li>
             <li>건강 악화, 신규 패치 일정 등 특수한 상황으로 진행이 어려운 경우 최소 3일~일주일 전에 미리 안내해 드립니다.</li>
@@ -254,66 +297,66 @@
         </div>
 
         <!-- 수정 및 환불 · 취소 규정 -->
-        <div class="oriental-card border border-line bg-surface/50 p-6 sm:p-8 space-y-4">
+        <div class="oriental-card border border-line bg-surface/85 p-6 sm:p-8 space-y-4">
           <div class="flex items-center justify-between border-b border-line pb-3">
-            <h2 class="font-serif text-lg text-ivory">수정 및 환불 · 취소 규정</h2>
-            <span class="text-[11px] font-display tracking-[0.18em] text-bronze uppercase">Policy</span>
+            <h2 class="font-serif text-lg sm:text-xl text-ivory">수정 및 환불 · 취소 규정</h2>
+            <span class="text-xs font-display tracking-[0.18em] text-bronze uppercase">Policy</span>
           </div>
-          <ul class="space-y-2.5 text-sm text-stone font-light leading-relaxed list-disc pl-4">
+          <ul class="space-y-2.5 text-sm sm:text-base text-ivory/90 font-normal leading-relaxed list-disc pl-4">
             <li>시공 중 카카오톡으로 중간 작업 사진을 전달해 드리며, 이때 수정 사항을 말씀해 주시면 반영 가능합니다.</li>
             <li>환불 및 취소는 노동비와 가구비를 지불하기 전까지만 가능합니다.</li>
           </ul>
         </div>
 
         <!-- 작업 기간 및 진행 순서 -->
-        <div class="oriental-card lg:col-span-2 border border-line bg-surface/50 p-6 sm:p-8 space-y-6">
+        <div class="oriental-card lg:col-span-2 border border-line bg-surface/85 p-6 sm:p-8 space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line pb-3">
-            <h2 class="font-serif text-lg text-ivory">작업 기간 및 진행 순서</h2>
-            <span class="text-xs text-bronze font-light">평균 시공 기간 2일 ~ 10일 소요</span>
+            <h2 class="font-serif text-lg sm:text-xl text-ivory">작업 기간 및 진행 순서</h2>
+            <span class="text-xs sm:text-sm text-bronze font-normal">평균 시공 기간 2일 ~ 10일 소요</span>
           </div>
 
           <!-- 최소 시간 기준 -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="border border-line bg-obsidian/60 px-4 py-3 flex items-center justify-between text-sm">
+            <div class="border border-line bg-obsidian/80 px-4 py-3 flex items-center justify-between text-sm">
               <span class="text-stone">소형 최소 기준</span>
-              <span class="text-ivory font-light">15시간~</span>
+              <span class="text-ivory font-medium">15시간~</span>
             </div>
-            <div class="border border-line bg-obsidian/60 px-4 py-3 flex items-center justify-between text-sm">
+            <div class="border border-line bg-obsidian/80 px-4 py-3 flex items-center justify-between text-sm">
               <span class="text-stone">중형 최소 기준</span>
-              <span class="text-ivory font-light">20시간~</span>
+              <span class="text-ivory font-medium">20시간~</span>
             </div>
-            <div class="border border-line bg-obsidian/60 px-4 py-3 flex items-center justify-between text-sm">
+            <div class="border border-line bg-obsidian/80 px-4 py-3 flex items-center justify-between text-sm">
               <span class="text-stone">대형 최소 기준</span>
-              <span class="text-ivory font-light">35시간~</span>
+              <span class="text-ivory font-medium">35시간~</span>
             </div>
           </div>
 
           <!-- 1~5단계 순서 -->
-          <ol class="grid grid-cols-1 md:grid-cols-5 gap-4 text-xs sm:text-sm font-light">
-            <li class="border border-line/80 bg-obsidian/40 p-4 space-y-2">
+          <ol class="grid grid-cols-1 md:grid-cols-5 gap-4 text-sm font-normal">
+            <li class="border border-line/80 bg-obsidian/70 p-4 space-y-2">
               <span class="font-display text-bronze tracking-widest">01</span>
-              <p class="text-ivory leading-snug">날짜 조율 및 예약 접수</p>
-              <p class="text-stone text-xs leading-relaxed">구현이 어려운 스타일의 하우징은 거절될 수 있습니다.</p>
+              <p class="text-ivory font-medium leading-snug">날짜 조율 및 예약 접수</p>
+              <p class="text-stone text-xs sm:text-sm leading-relaxed">구현이 어려운 스타일의 하우징은 거절될 수 있습니다.</p>
             </li>
-            <li class="border border-line/80 bg-obsidian/40 p-4 space-y-2">
+            <li class="border border-line/80 bg-obsidian/70 p-4 space-y-2">
               <span class="font-display text-bronze tracking-widest">02</span>
-              <p class="text-ivory leading-snug">입금 안내 및 가구값 전달</p>
-              <p class="text-stone text-xs leading-relaxed">작업 1~2일 전 안내드립니다. 거래 불가 특수 가구는 목록을 전달드립니다.</p>
+              <p class="text-ivory font-medium leading-snug">입금 안내 및 가구값 전달</p>
+              <p class="text-stone text-xs sm:text-sm leading-relaxed">작업 1~2일 전 안내드립니다. 거래 불가 특수 가구는 목록을 전달드립니다.</p>
             </li>
-            <li class="border border-line/80 bg-obsidian/40 p-4 space-y-2">
+            <li class="border border-line/80 bg-obsidian/70 p-4 space-y-2">
               <span class="font-display text-bronze tracking-widest">03</span>
-              <p class="text-ivory leading-snug">작업 당일 시작</p>
-              <p class="text-stone text-xs leading-relaxed">일정에 맞춰 시공을 시작합니다.</p>
+              <p class="text-ivory font-medium leading-snug">작업 당일 시작</p>
+              <p class="text-stone text-xs sm:text-sm leading-relaxed">일정에 맞춰 시공을 시작합니다.</p>
             </li>
-            <li class="border border-line/80 bg-obsidian/40 p-4 space-y-2">
+            <li class="border border-line/80 bg-obsidian/70 p-4 space-y-2">
               <span class="font-display text-bronze tracking-widest">04</span>
-              <p class="text-ivory leading-snug">수시 현황 전달</p>
-              <p class="text-stone text-xs leading-relaxed">하우징을 갈아엎어야 하는 수준의 대규모 컨펌은 받지 않습니다.</p>
+              <p class="text-ivory font-medium leading-snug">수시 현황 전달</p>
+              <p class="text-stone text-xs sm:text-sm leading-relaxed">하우징을 갈아엎어야 하는 수준의 대규모 컨펌은 받지 않습니다.</p>
             </li>
-            <li class="border border-line/80 bg-obsidian/40 p-4 space-y-2">
+            <li class="border border-line/80 bg-obsidian/70 p-4 space-y-2">
               <span class="font-display text-bronze tracking-widest">05</span>
-              <p class="text-ivory leading-snug">작업 완료 및 정산</p>
-              <p class="text-stone text-xs leading-relaxed">완료 안내와 함께 남은 길을 돌려드립니다.</p>
+              <p class="text-ivory font-medium leading-snug">작업 완료 및 정산</p>
+              <p class="text-stone text-xs sm:text-sm leading-relaxed">완료 안내와 함께 남은 길을 돌려드립니다.</p>
             </li>
           </ol>
         </div>
@@ -338,7 +381,17 @@
         </div>
       </div>
 
-      <!-- 작업물 그리드 (비고 슬롯) -->
+      <!-- 최신 작업물 X(트위터) 안내 배너 -->
+      <div class="oriental-card border border-bronze/40 bg-surface/85 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <p class="text-sm text-ivory/90 font-normal leading-relaxed">
+          가장 최근에 완성된 <span class="text-bronze font-medium">최신 작업물</span>은 X(트위터) 하우징 계정에서 가장 빠르게 확인하실 수 있습니다.
+        </p>
+        <a href="https://x.com/ChakssUd" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center px-5 py-2 border border-bronze/70 text-bronze hover:bg-bronze hover:text-obsidian text-xs sm:text-sm font-serif tracking-[0.06em] transition-colors">
+          X에서 최신 작업물 보기 ↗
+        </a>
+      </div>
+
+      <!-- 작업물 그리드 -->
       <div id="worksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
     </div>
 
@@ -353,46 +406,46 @@
       <!-- 상단 2단: 노동비 / 가구비 -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10">
         <!-- 노동비 -->
-        <div class="oriental-card border border-line bg-surface/50 p-6 sm:p-8 flex flex-col gap-6">
+        <div class="oriental-card border border-line bg-surface/85 p-6 sm:p-8 flex flex-col gap-6">
           <div class="flex items-center justify-between border-b border-line pb-3">
             <h3 class="font-serif text-xl text-ivory">노동비</h3>
-            <span class="text-[11px] font-display tracking-[0.18em] text-bronze uppercase">Labor Cost</span>
+            <span class="text-xs font-display tracking-[0.18em] text-bronze uppercase">Labor Cost</span>
           </div>
-          <div class="divide-y divide-line/60 text-sm font-light">
+          <div class="divide-y divide-line/60 text-sm font-normal">
             <div class="py-3 flex items-center justify-between gap-4">
               <div>
                 <p class="text-ivory">마당</p>
-                <p class="text-xs text-stone">마당 꾸미기는 자신 없는 편입니다.</p>
+                <p class="text-xs text-stone mt-0.5">마당 꾸미기는 자신 없는 편입니다.</p>
               </div>
-              <span class="text-bronze shrink-0">12,000원</span>
+              <span class="text-bronze font-medium shrink-0">12,000원</span>
             </div>
             <div class="py-3 flex items-center justify-between gap-4">
               <p class="text-ivory">개인실 / 아파트</p>
-              <span class="text-bronze shrink-0">45,000원</span>
+              <span class="text-bronze font-medium shrink-0">45,000원</span>
             </div>
             <div class="py-3 flex items-center justify-between gap-4">
               <div>
                 <p class="text-ivory">소형 (S)</p>
-                <p class="text-xs text-stone">1층만 시공 · 복층 가능 · 지하 불가</p>
+                <p class="text-xs text-stone mt-0.5">1층만 시공 · 복층 가능 · 지하 불가</p>
               </div>
-              <span class="text-bronze shrink-0">70,000원</span>
+              <span class="text-bronze font-medium shrink-0">70,000원</span>
             </div>
             <div class="py-3 flex items-center justify-between gap-4">
               <div>
                 <p class="text-ivory">중형 (M)</p>
-                <p class="text-xs text-stone">1~2층 시공 추천 · 복층 가능 · 지하 불가</p>
+                <p class="text-xs text-stone mt-0.5">1~2층 시공 추천 · 복층 가능 · 지하 불가</p>
               </div>
-              <span class="text-bronze shrink-0">120,000원</span>
+              <span class="text-bronze font-medium shrink-0">120,000원</span>
             </div>
             <div class="py-3 flex items-center justify-between gap-4">
               <div>
                 <p class="text-ivory">대형 (L)</p>
-                <p class="text-xs text-stone">1~2층 시공 추천 · 복층 가능 · 지하 불가</p>
+                <p class="text-xs text-stone mt-0.5">1~2층 시공 추천 · 복층 가능 · 지하 불가</p>
               </div>
-              <span class="text-bronze shrink-0">165,000원</span>
+              <span class="text-bronze font-medium shrink-0">165,000원</span>
             </div>
           </div>
-          <div class="pt-3 border-t border-line text-xs text-stone font-light leading-relaxed space-y-1.5">
+          <div class="pt-3 border-t border-line text-xs sm:text-sm text-stone font-normal leading-relaxed space-y-1.5">
             <p>· 정상 지불은 가구값(길) + 현금으로 진행됩니다.</p>
             <p>· 작업이 느긋하며 아주 꼼꼼하지 않은 편입니다. 틈이나 대칭에 민감하신 분은 신청을 고려해 주세요.</p>
             <p>· 대부분 띄우기를 필수로 사용하며 지하에서 띄워 시공하므로 지하 시공은 불가능합니다.</p>
@@ -403,41 +456,42 @@
         <!-- 가구비 + 연성교환 -->
         <div class="flex flex-col gap-8">
           <!-- 가구비 -->
-          <div class="oriental-card border border-line bg-surface/50 p-6 sm:p-8 space-y-6">
+          <div class="oriental-card border border-line bg-surface/85 p-6 sm:p-8 space-y-6">
             <div class="flex items-center justify-between border-b border-line pb-3">
               <h3 class="font-serif text-xl text-ivory">가구비</h3>
-              <span class="text-[11px] font-display tracking-[0.18em] text-bronze uppercase">Furniture Cost</span>
+              <span class="text-xs font-display tracking-[0.18em] text-bronze uppercase">Furniture Cost</span>
             </div>
-            <div class="divide-y divide-line/60 text-sm font-light">
+            <div class="divide-y divide-line/60 text-sm font-normal">
               <div class="py-3 flex items-center justify-between">
                 <span class="text-ivory">개인실 / 소형 (S)</span>
-                <span class="text-bronze">1,500만 길~</span>
+                <span class="text-bronze font-medium">1,500만 길~</span>
               </div>
               <div class="py-3 flex items-center justify-between">
                 <span class="text-ivory">중형 (M)</span>
-                <span class="text-bronze">2,500만 길~</span>
+                <span class="text-bronze font-medium">2,500만 길~</span>
               </div>
               <div class="py-3 flex items-center justify-between">
                 <span class="text-ivory">대형 (L)</span>
-                <span class="text-bronze">4,500만 길~</span>
+                <span class="text-bronze font-medium">4,500만 길~</span>
               </div>
             </div>
-            <div class="text-xs text-stone font-light leading-relaxed space-y-1">
+            <div class="text-xs sm:text-sm text-stone font-normal leading-relaxed space-y-1">
               <p>· 가구비는 노동비와 별도로 준비해 주세요.</p>
               <p>· 네온 벽걸이, 풀 관련 가구, 돌 바닥·계단은 따로 구해주시거나 길을 넉넉히 준비해 주세요.</p>
             </div>
           </div>
 
           <!-- 연성교환 -->
-          <div class="oriental-card border border-line bg-surface/50 p-6 sm:p-8 space-y-4">
+          <div class="oriental-card border border-line bg-surface/85 p-6 sm:p-8 space-y-4">
             <div class="flex items-center justify-between border-b border-line pb-3">
               <h3 class="font-serif text-xl text-ivory">연성교환 안내</h3>
-              <span class="text-[11px] font-display tracking-[0.18em] text-bronze uppercase">Exchange</span>
+              <span class="text-xs font-display tracking-[0.18em] text-bronze uppercase">Exchange</span>
             </div>
-            <ul class="space-y-2 text-xs sm:text-sm text-stone font-light leading-relaxed list-disc pl-4">
+            <ul class="space-y-2 text-xs sm:text-sm text-ivory/90 font-normal leading-relaxed list-disc pl-4">
               <li>단가를 맞춰서 문의해 주세요. 내용에 따라 거절될 수 있습니다.</li>
               <li>연성교환 대상: 소형(S), 아파트, 개인실만 가능합니다.</li>
               <li>연성교환은 상대방 작업물을 먼저 받은 뒤 시공을 진행합니다. (그림, 표지 디자인, 단편 소설, 3D 등)</li>
+              <li>연성교환은 한 달에 1명만 받습니다.</li>
             </ul>
           </div>
         </div>
@@ -446,33 +500,33 @@
       <!-- 하단 3단: 추가금 / 빠른 마감 / 컨펌 -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
         <!-- 추가금 -->
-        <div class="oriental-card border border-line bg-surface/40 p-6 sm:p-7 space-y-4">
+        <div class="oriental-card border border-line bg-surface/85 p-6 sm:p-7 space-y-4">
           <h3 class="font-serif text-lg text-ivory border-b border-line pb-2.5">추가금</h3>
-          <div class="space-y-2.5 text-sm font-light">
+          <div class="space-y-2.5 text-sm font-normal">
             <div class="flex items-center justify-between">
               <span class="text-stone">엘리베이터 시공</span>
-              <span class="text-ivory">2,000원</span>
+              <span class="text-ivory font-medium">2,000원</span>
             </div>
             <div class="flex items-center justify-between">
               <span class="text-stone">샘플 비공개</span>
-              <span class="text-ivory">10,000원</span>
+              <span class="text-ivory font-medium">10,000원</span>
             </div>
           </div>
         </div>
 
         <!-- 빠른 마감 -->
-        <div class="oriental-card border border-line bg-surface/40 p-6 sm:p-7 space-y-4">
+        <div class="oriental-card border border-line bg-surface/85 p-6 sm:p-7 space-y-4">
           <h3 class="font-serif text-lg text-ivory border-b border-line pb-2.5">빠른 마감</h3>
-          <div class="space-y-2.5 text-xs sm:text-sm font-light text-stone leading-relaxed">
-            <p><span class="text-ivory">당일 마감:</span> 아파트 / 소형 1층만 사용 시 가능</p>
-            <p><span class="text-ivory">3일 이내:</span> 소형 25,000원 / 중형 35,000원 / 대형 70,000원</p>
+          <div class="space-y-2.5 text-xs sm:text-sm font-normal text-stone leading-relaxed">
+            <p><span class="text-ivory font-medium">당일 마감:</span> 아파트 / 소형 1층만 사용 시 가능</p>
+            <p><span class="text-ivory font-medium">3일 이내:</span> 소형 25,000원 / 중형 35,000원 / 대형 70,000원</p>
           </div>
         </div>
 
         <!-- 컨펌 규정 -->
-        <div class="oriental-card border border-line bg-surface/40 p-6 sm:p-7 space-y-4">
+        <div class="oriental-card border border-line bg-surface/85 p-6 sm:p-7 space-y-4">
           <h3 class="font-serif text-lg text-ivory border-b border-line pb-2.5">컨펌 규정</h3>
-          <div class="space-y-2 text-xs sm:text-sm font-light text-stone leading-relaxed">
+          <div class="space-y-2 text-xs sm:text-sm font-normal text-stone leading-relaxed">
             <p>중~대공사 수준의 수정은 받지 않으며, 일부 가구 교체나 띄우기가 번거롭지 않은 가구 이동까지 가능합니다.</p>
             <p>1~2회는 무료이며, 이후 가구 1개당 500원의 추가금이 발생합니다.</p>
           </div>
@@ -605,6 +659,9 @@
   <div id="toast" class="fixed bottom-6 right-6 z-50 hidden border border-bronze/60 bg-obsidian/95 text-ivory px-4 py-3 text-xs shadow-xl"></div>
 
   <script>
+    // ★ 새 작업물 직접 추가 방법:
+    // 아래 배열의 원하는 위치에 아래 한 줄을 복사해서 붙여넣고 id, category(apt/S/M/L), label, title, url만 수정하세요!
+    // { id: '77', category: 'S', label: 'S', title: '소형 (S) 최신 작업물', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/여기에_트윗번호' },
     const worksData = [
       // 아파트/개인실 (최신순)
       { id: '01', category: 'apt', label: '아파트/개인실', title: '아파트 / 개인실 작업물 #01', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2131639819671613639?a=f6uc8jyWY8IK7CIvUw0&s=20' },
@@ -742,7 +799,7 @@
           `;
         }
 
-        // 비고 상태 (S, M, L 준비 중 슬롯)
+        // 비고 상태 (준비 중 슬롯)
         return `
           <div class="oriental-card border border-line bg-surface/40 overflow-hidden group">
             <div class="aspect-[4/3] bg-obsidian/80 border-b border-line flex flex-col items-center justify-center p-6 text-center">
@@ -917,6 +974,81 @@
       link.click();
       showToast('신청서 PNG 이미지가 저장되었습니다.');
     }
+
+    // ★ 유튜브 BGM 설정: 아래 VIDEO_ID를 원하시는 유튜브 영상의 ID(v= 뒤 문자열)로 바꿔주세요.
+    const YOUTUBE_BGM_ID = 'NSgFj_Mf9ac';
+    let ytPlayer = null;
+    let isBgmPlaying = false;
+    let userUnlockedBgm = false;
+
+    function updateBgmUi(playing) {
+      isBgmPlaying = playing;
+      const btn = document.getElementById('bgmToggleBtn');
+      const playIcon = document.getElementById('bgmPlayIcon');
+      const pauseIcon = document.getElementById('bgmPauseIcon');
+      if (!btn || !playIcon || !pauseIcon) return;
+
+      btn.classList.toggle('playing', playing);
+      playIcon.classList.toggle('hidden', playing);
+      pauseIcon.classList.toggle('hidden', !playing);
+    }
+
+    function toggleBgm() {
+      if (!ytPlayer || typeof ytPlayer.playVideo !== 'function') {
+        showToast('BGM을 불러오는 중입니다. 잠시 후 다시 눌러주세요.');
+        return;
+      }
+      userUnlockedBgm = true;
+      if (isBgmPlaying) {
+        ytPlayer.pauseVideo();
+        updateBgmUi(false);
+      } else {
+        ytPlayer.playVideo();
+        updateBgmUi(true);
+      }
+    }
+
+    // YouTube IFrame API 로드
+    const ytScript = document.createElement('script');
+    ytScript.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(ytScript);
+
+    window.onYouTubeIframeAPIReady = function () {
+      ytPlayer = new YT.Player('yt-bgm-player', {
+        height: '1',
+        width: '1',
+        videoId: YOUTUBE_BGM_ID,
+        playerVars: {
+          autoplay: 1,
+          loop: 1,
+          playlist: YOUTUBE_BGM_ID,
+          controls: 0,
+          disablekb: 1,
+          playsinline: 1,
+        },
+        events: {
+          onReady: (e) => {
+            e.target.setVolume(35); // 은은한 배경음 볼륨 (0~100)
+            e.target.playVideo();
+          },
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.PLAYING) {
+              updateBgmUi(true);
+            } else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) {
+              updateBgmUi(false);
+            }
+          },
+        },
+      });
+    };
+
+    // 브라우저 자동 재생 차단 시 첫 화면 클릭에서 한 번만 재생 시도
+    document.addEventListener('click', () => {
+      if (!userUnlockedBgm && ytPlayer && typeof ytPlayer.playVideo === 'function' && !isBgmPlaying) {
+        userUnlockedBgm = true;
+        ytPlayer.playVideo();
+      }
+    }, { once: true });
 
     renderWorks();
   </script>
