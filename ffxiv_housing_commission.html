@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>하우징 깎는 돌쇠 — FFXIV Housing Commission</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Twitter Embedded Widget Script -->
+  <script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Sans+KR:wght@300;400;500&family=Noto+Serif+KR:wght@300;400;500;600&family=Song+Myung&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0E0E0D',
+            surface: '#151513',
+            ivory: '#E8E3D9',
+            stone: '#9C968B',
+            bronze: '#B39A70',
+            line: 'rgba(232, 227, 217, 0.14)',
+          },
+          fontFamily: {
+            display: ['"Cormorant Garamond"', 'serif'],
+            serif: ['"Noto Serif KR"', 'serif'],
+            brush: ['"Song Myung"', '"Noto Serif KR"', 'serif'],
+            sans: ['"Noto Sans KR"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0E0E0D;
+      color: #E8E3D9;
+      font-family: 'Noto Sans KR', sans-serif;
+    }
+
+    /* 미세한 건축용 노이즈 그레인 */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 99;
+      opacity: 0.025;
+      background-image: radial-gradient(rgba(232, 227, 217, 0.8) 0.5px, transparent 0.5px);
+      background-size: 3px 3px;
+    }
+
+    /* 한국·동양풍 전통 격자(아자살/마름모) 배경 패턴 */
+    .hanok-bg-pattern {
+      background-image: url("data:image/svg+xml,%3Csvg width='96' height='96' viewBox='0 0 96 96' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23B39A70' stroke-width='0.75' stroke-opacity='0.13'%3E%3Cpath d='M48 0L96 48L48 96L0 48Z'/%3E%3Cpath d='M48 12L84 48L48 84L12 48Z' stroke-opacity='0.09'/%3E%3Cpath d='M24 24H72V72H24Z'/%3E%3Cpath d='M36 36H60V60H36Z' stroke-opacity='0.08'/%3E%3Cpath d='M48 0V96M0 48H96' stroke-opacity='0.07'/%3E%3Ccircle cx='48' cy='48' r='8' stroke-opacity='0.12'/%3E%3Cpath d='M0 0L24 24M96 0L72 24M0 96L24 72M96 96L72 72' stroke-opacity='0.1'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: 96px 96px;
+    }
+
+    /* 동양풍 모서리 장식 (정교한 전통 회문/창살 SVG 모티브) */
+    .oriental-card {
+      position: relative;
+    }
+    .oriental-card::before,
+    .oriental-card::after {
+      content: '';
+      position: absolute;
+      width: 36px;
+      height: 36px;
+      pointer-events: none;
+      background-repeat: no-repeat;
+      background-size: contain;
+      z-index: 2;
+    }
+    .oriental-card::before {
+      top: -2px;
+      left: -2px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23B39A70' stroke-width='1.2' stroke-opacity='0.85'%3E%3Cpath d='M1 39V1H39'/%3E%3Cpath d='M5 35V5H35'/%3E%3Cpath d='M5 13H13V5'/%3E%3Cpath d='M1 19H19V1'/%3E%3Cpath d='M9 9H15V15H9Z'/%3E%3C/svg%3E");
+    }
+    .oriental-card::after {
+      bottom: -2px;
+      right: -2px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23B39A70' stroke-width='1.2' stroke-opacity='0.85'%3E%3Cpath d='M1 39V1H39'/%3E%3Cpath d='M5 35V5H35'/%3E%3Cpath d='M5 13H13V5'/%3E%3Cpath d='M1 19H19V1'/%3E%3Cpath d='M9 9H15V15H9Z'/%3E%3C/svg%3E");
+      transform: rotate(180deg);
+    }
+
+    /* 은은한 동양풍 대문양 워터마크 배경 (정교한 기하학 만다라 · 구름 · 연꽃 창살) */
+    .dragon-watermark {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -44%);
+      width: min(820px, 95vw);
+      height: min(820px, 95vw);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.085;
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600' fill='none' stroke='%23B39A70' stroke-linecap='round' stroke-linejoin='round'%3E%3C!-- 외곽 겹원 및 눈금 --%3E%3Ccircle cx='300' cy='300' r='282' stroke-width='1.5' stroke-opacity='0.6'/%3E%3Ccircle cx='300' cy='300' r='270' stroke-width='3' stroke-dasharray='4 12' stroke-opacity='0.75'/%3E%3Ccircle cx='300' cy='300' r='250' stroke-width='1.2' stroke-opacity='0.5'/%3E%3Ccircle cx='300' cy='300' r='212' stroke-width='2' stroke-opacity='0.65'/%3E%3Ccircle cx='300' cy='300' r='198' stroke-width='1' stroke-dasharray='10 6' stroke-opacity='0.45'/%3E%3C!-- 8각 별/단청 기하학 프레임 --%3E%3Crect x='144' y='144' width='312' height='312' stroke-width='1.8' stroke-opacity='0.6'/%3E%3Crect x='144' y='144' width='312' height='312' transform='rotate(45 300 300)' stroke-width='1.8' stroke-opacity='0.6'/%3E%3Crect x='176' y='176' width='248' height='248' stroke-width='1' stroke-opacity='0.35'/%3E%3Crect x='176' y='176' width='248' height='248' transform='rotate(45 300 300)' stroke-width='1' stroke-opacity='0.35'/%3E%3C!-- 중앙 연꽃/구름 만다라 --%3E%3Cg stroke-width='1.5' stroke-opacity='0.7'%3E%3Cpath d='M300 120C325 170 325 230 300 280C275 230 275 170 300 120Z'/%3E%3Cpath d='M300 120C325 170 325 230 300 280C275 230 275 170 300 120Z' transform='rotate(45 300 300)'/%3E%3Cpath d='M300 120C325 170 325 230 300 280C275 230 275 170 300 120Z' transform='rotate(90 300 300)'/%3E%3Cpath d='M300 120C325 170 325 230 300 280C275 230 275 170 300 120Z' transform='rotate(135 300 300)'/%3E%3Cpath d='M300 120C325 170 325 230 300 280C275 230 275 170 300 120Z' transform='rotate(180 300 300)'/%3E%3Cpath d='M300 120C325 170 325 230 300 280C275 230 275 170 300 120Z' transform='rotate(225 300 300)'/%3E%3Cpath d='M300 120C325 170 325 230 300 280C275 230 275 170 300 120Z' transform='rotate(270 300 300)'/%3E%3Cpath d='M300 120C325 170 325 230 300 280C275 230 275 170 300 120Z' transform='rotate(315 300 300)'/%3E%3C/g%3E%3C!-- 사방 고리 장식 --%3E%3Cg stroke-width='1.4' stroke-opacity='0.6'%3E%3Ccircle cx='300' cy='58' r='16'/%3E%3Ccircle cx='300' cy='542' r='16'/%3E%3Ccircle cx='58' cy='300' r='16'/%3E%3Ccircle cx='542' cy='300' r='16'/%3E%3Ccircle cx='129' cy='129' r='10'/%3E%3Ccircle cx='471' cy='129' r='10'/%3E%3Ccircle cx='129' cy='471' r='10'/%3E%3Ccircle cx='471' cy='471' r='10'/%3E%3C/g%3E%3C!-- 중심부 --%3E%3Ccircle cx='300' cy='300' r='64' stroke-width='2' stroke-opacity='0.8'/%3E%3Ccircle cx='300' cy='300' r='44' stroke-width='1.2' stroke-dasharray='4 4' stroke-opacity='0.6'/%3E%3Ccircle cx='300' cy='300' r='18' stroke-width='1.8' stroke-opacity='0.85'/%3E%3C/svg%3E");
+    }
+
+    /* 전통 붉은 낙관(도장) 포인트 */
+    .seal-stamp {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(168, 66, 61, 0.85);
+      color: #D46A64;
+      background-color: rgba(168, 66, 61, 0.14);
+      font-family: 'Noto Serif KR', serif;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    /* 탭 전환 애니메이션 */
+    .tab-panel {
+      display: none;
+      animation: fadeUp 0.28s ease-out;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 네비게이션 탭 활성화 */
+    .main-tab-btn.active {
+      color: #E8E3D9;
+      border-bottom-color: #B39A70;
+    }
+
+    /* 작업물 카테고리 필터 활성화 */
+    .sub-filter-btn.active {
+      background-color: rgba(179, 154, 112, 0.18);
+      border-color: #B39A70;
+      color: #E8E3D9;
+    }
+
+    /* 트위터 임베드 카드 스타일 보정 */
+    .twitter-embed-wrapper iframe {
+      margin: 0 !important;
+      max-width: 100% !important;
+      width: 100% !important;
+    }
+  </style>
+</head>
+<body class="hanok-bg-pattern antialiased selection:bg-bronze selection:text-obsidian min-h-screen flex flex-col">
+
+  <!-- 은은한 동양풍 워터마크 레이어 -->
+  <div class="dragon-watermark" aria-hidden="true"></div>
+
+  <!-- 1. 스티키 헤더 & 메인 탭 네비게이션 -->
+  <header id="siteHeader" class="sticky top-0 z-40 border-b border-line bg-obsidian/90 backdrop-blur-md transition-all duration-300">
+    <div class="max-w-7xl mx-auto px-5 sm:px-10 h-20 flex items-center justify-between gap-4">
+      <!-- 브랜드 마크 -->
+      <button type="button" onclick="switchMainTab('notice')" class="flex items-center gap-3 group text-left shrink-0">
+        <span class="seal-stamp w-6 h-6 text-[11px] rounded-[2px] shrink-0" aria-hidden="true">石</span>
+        <span class="flex items-baseline gap-3">
+          <span class="font-brush text-xl sm:text-2xl tracking-[0.14em] text-ivory">하우징 깎는 돌쇠</span>
+          <span class="hidden md:inline text-[10px] tracking-[0.2em] text-stone uppercase font-display">FFXIV Housing Commission</span>
+        </span>
+      </button>
+
+      <!-- 데스크톱 메인 탭 -->
+      <nav class="hidden sm:flex items-center gap-6 md:gap-8 h-full">
+        <button type="button" data-tab="notice" onclick="switchMainTab('notice')" class="main-tab-btn active h-full px-1 border-b-2 border-transparent text-xs md:text-sm tracking-[0.08em] text-stone hover:text-ivory transition-colors">공지</button>
+        <button type="button" data-tab="works" onclick="switchMainTab('works')" class="main-tab-btn h-full px-1 border-b-2 border-transparent text-xs md:text-sm tracking-[0.08em] text-stone hover:text-ivory transition-colors">작업물</button>
+        <button type="button" data-tab="rates" onclick="switchMainTab('rates')" class="main-tab-btn h-full px-1 border-b-2 border-transparent text-xs md:text-sm tracking-[0.08em] text-stone hover:text-ivory transition-colors">요금 및 안내</button>
+        <button type="button" data-tab="form" onclick="switchMainTab('form')" class="main-tab-btn h-full px-1 border-b-2 border-transparent text-xs md:text-sm tracking-[0.08em] text-stone hover:text-ivory transition-colors">신청서 양식</button>
+      </nav>
+    </div>
+
+    <!-- 모바일 메인 탭 -->
+    <div class="sm:hidden border-t border-line bg-obsidian/95 flex items-center justify-around px-2">
+      <button type="button" data-tab="notice" onclick="switchMainTab('notice')" class="main-tab-btn active py-3 px-2 border-b-2 border-transparent text-xs text-stone">공지</button>
+      <button type="button" data-tab="works" onclick="switchMainTab('works')" class="main-tab-btn py-3 px-2 border-b-2 border-transparent text-xs text-stone">작업물</button>
+      <button type="button" data-tab="rates" onclick="switchMainTab('rates')" class="main-tab-btn py-3 px-2 border-b-2 border-transparent text-xs text-stone">요금 및 안내</button>
+      <button type="button" data-tab="form" onclick="switchMainTab('form')" class="main-tab-btn py-3 px-2 border-b-2 border-transparent text-xs text-stone">신청서 양식</button>
+    </div>
+  </header>
+
+  <!-- 2. 메인 콘텐츠 -->
+  <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-5 sm:px-10 py-10 sm:py-14">
+
+    <!-- [TAB 1] 공지 -->
+    <div id="tab-notice" class="tab-panel active space-y-10">
+      <section class="pb-10 border-b border-line space-y-4">
+        <div class="flex items-center gap-3">
+          <span class="inline-block w-6 h-[1px] bg-bronze/70"></span>
+          <p class="font-display text-xs tracking-[0.26em] text-bronze uppercase">FFXIV Housing Commission</p>
+        </div>
+        <div class="flex items-center gap-3.5">
+          <h1 class="font-brush text-4xl sm:text-6xl text-ivory tracking-[0.08em]">하우징 깎는 돌쇠</h1>
+          <span class="seal-stamp w-8 h-8 text-sm rounded-[2px] shrink-0" title="돌쇠">石</span>
+        </div>
+        <p class="text-sm text-stone font-light leading-relaxed max-w-2xl">
+          신청 전 공지사항과 요금 및 안내를 꼭 확인해 주세요. 모든 문의는 하단의 카카오톡 오픈채팅으로만 받습니다.
+        </p>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- 커미션 슬롯 및 작업 일정 -->
+        <div class="oriental-card border border-line bg-surface/50 p-6 sm:p-8 space-y-4">
+          <div class="flex items-center justify-between border-b border-line pb-3">
+            <h2 class="font-serif text-lg text-ivory">커미션 슬롯 및 작업 일정</h2>
+            <span class="text-[11px] font-display tracking-[0.18em] text-bronze uppercase">Schedule</span>
+          </div>
+          <p class="text-sm text-stone font-light leading-relaxed">
+            상시 모집 중입니다. 실시간 모집 여부는 하우징 계정(X) 닉네임으로 안내해 드립니다.
+          </p>
+        </div>
+
+        <!-- 하우징 계정 및 문의 채널 -->
+        <div class="oriental-card border border-line bg-surface/50 p-6 sm:p-8 space-y-4">
+          <div class="flex items-center justify-between border-b border-line pb-3">
+            <h2 class="font-serif text-lg text-ivory">하우징 계정 및 문의 채널</h2>
+            <span class="text-[11px] font-display tracking-[0.18em] text-bronze uppercase">Contact</span>
+          </div>
+          <div class="space-y-3 text-sm font-light">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 py-1.5 border-b border-line/60">
+              <span class="text-stone">하우징 계정 (X)</span>
+              <a href="https://x.com/ChakssUd" target="_blank" rel="noopener noreferrer" class="text-ivory hover:text-bronze transition-colors underline underline-offset-4 decoration-bronze/50">
+                x.com/ChakssUd
+              </a>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 py-1.5">
+              <span class="text-stone">문의 (카카오톡 전용)</span>
+              <a href="https://open.kakao.com/o/szhjtrdf" target="_blank" rel="noopener noreferrer" class="text-ivory hover:text-bronze transition-colors underline underline-offset-4 decoration-bronze/50">
+                open.kakao.com/o/szhjtrdf
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 작업 스타일 및 주의사항 -->
+        <div class="oriental-card border border-line bg-surface/50 p-6 sm:p-8 space-y-4">
+          <div class="flex items-center justify-between border-b border-line pb-3">
+            <h2 class="font-serif text-lg text-ivory">작업 스타일 및 주의사항</h2>
+            <span class="text-[11px] font-display tracking-[0.18em] text-bronze uppercase">Notice</span>
+          </div>
+          <ul class="space-y-2.5 text-sm text-stone font-light leading-relaxed list-disc pl-4">
+            <li>한 층에 가구를 몰아넣어 밀도를 높이는 스타일을 선호하며, 띄우기 작업이 필수로 들어갑니다.</li>
+            <li>먹튀·잠수·지각 이력이 일절 없습니다. 시간 약속을 중요시하므로 신청자님께서도 약속을 잘 지켜주시면 감사하겠습니다.</li>
+            <li>건강 악화, 신규 패치 일정 등 특수한 상황으로 진행이 어려운 경우 최소 3일~일주일 전에 미리 안내해 드립니다.</li>
+            <li>컨디션이 괜찮을 때 조금씩 작업하여 작업 시간이 불규칙합니다.</li>
+            <li>가구 떨굼 방지를 위해 화공 요청 및 하우징 구경 관련 요청은 일절 받지 않습니다.</li>
+          </ul>
+        </div>
+
+        <!-- 수정 및 환불 · 취소 규정 -->
+        <div class="oriental-card border border-line bg-surface/50 p-6 sm:p-8 space-y-4">
+          <div class="flex items-center justify-between border-b border-line pb-3">
+            <h2 class="font-serif text-lg text-ivory">수정 및 환불 · 취소 규정</h2>
+            <span class="text-[11px] font-display tracking-[0.18em] text-bronze uppercase">Policy</span>
+          </div>
+          <ul class="space-y-2.5 text-sm text-stone font-light leading-relaxed list-disc pl-4">
+            <li>시공 중 카카오톡으로 중간 작업 사진을 전달해 드리며, 이때 수정 사항을 말씀해 주시면 반영 가능합니다.</li>
+            <li>환불 및 취소는 노동비와 가구비를 지불하기 전까지만 가능합니다.</li>
+          </ul>
+        </div>
+
+        <!-- 작업 기간 및 진행 순서 -->
+        <div class="oriental-card lg:col-span-2 border border-line bg-surface/50 p-6 sm:p-8 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line pb-3">
+            <h2 class="font-serif text-lg text-ivory">작업 기간 및 진행 순서</h2>
+            <span class="text-xs text-bronze font-light">평균 시공 기간 2일 ~ 10일 소요</span>
+          </div>
+
+          <!-- 최소 시간 기준 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="border border-line bg-obsidian/60 px-4 py-3 flex items-center justify-between text-sm">
+              <span class="text-stone">소형 최소 기준</span>
+              <span class="text-ivory font-light">15시간~</span>
+            </div>
+            <div class="border border-line bg-obsidian/60 px-4 py-3 flex items-center justify-between text-sm">
+              <span class="text-stone">중형 최소 기준</span>
+              <span class="text-ivory font-light">20시간~</span>
+            </div>
+            <div class="border border-line bg-obsidian/60 px-4 py-3 flex items-center justify-between text-sm">
+              <span class="text-stone">대형 최소 기준</span>
+              <span class="text-ivory font-light">35시간~</span>
+            </div>
+          </div>
+
+          <!-- 1~5단계 순서 -->
+          <ol class="grid grid-cols-1 md:grid-cols-5 gap-4 text-xs sm:text-sm font-light">
+            <li class="border border-line/80 bg-obsidian/40 p-4 space-y-2">
+              <span class="font-display text-bronze tracking-widest">01</span>
+              <p class="text-ivory leading-snug">날짜 조율 및 예약 접수</p>
+              <p class="text-stone text-xs leading-relaxed">구현이 어려운 스타일의 하우징은 거절될 수 있습니다.</p>
+            </li>
+            <li class="border border-line/80 bg-obsidian/40 p-4 space-y-2">
+              <span class="font-display text-bronze tracking-widest">02</span>
+              <p class="text-ivory leading-snug">입금 안내 및 가구값 전달</p>
+              <p class="text-stone text-xs leading-relaxed">작업 1~2일 전 안내드립니다. 거래 불가 특수 가구는 목록을 전달드립니다.</p>
+            </li>
+            <li class="border border-line/80 bg-obsidian/40 p-4 space-y-2">
+              <span class="font-display text-bronze tracking-widest">03</span>
+              <p class="text-ivory leading-snug">작업 당일 시작</p>
+              <p class="text-stone text-xs leading-relaxed">일정에 맞춰 시공을 시작합니다.</p>
+            </li>
+            <li class="border border-line/80 bg-obsidian/40 p-4 space-y-2">
+              <span class="font-display text-bronze tracking-widest">04</span>
+              <p class="text-ivory leading-snug">수시 현황 전달</p>
+              <p class="text-stone text-xs leading-relaxed">하우징을 갈아엎어야 하는 수준의 대규모 컨펌은 받지 않습니다.</p>
+            </li>
+            <li class="border border-line/80 bg-obsidian/40 p-4 space-y-2">
+              <span class="font-display text-bronze tracking-widest">05</span>
+              <p class="text-ivory leading-snug">작업 완료 및 정산</p>
+              <p class="text-stone text-xs leading-relaxed">완료 안내와 함께 남은 길을 돌려드립니다.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- [TAB 2] 작업물 -->
+    <div id="tab-works" class="tab-panel space-y-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line pb-6">
+        <div class="space-y-2">
+          <p class="font-display text-xs tracking-[0.22em] text-bronze uppercase">Portfolio Archive</p>
+          <h2 class="font-serif text-2xl sm:text-3xl font-light text-ivory">작업물</h2>
+        </div>
+
+        <!-- 카테고리 필터 -->
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-filter="all" onclick="filterWorks('all')" class="sub-filter-btn active px-4 py-1.5 text-xs border border-line text-stone hover:text-ivory transition-colors">전체</button>
+          <button type="button" data-filter="apt" onclick="filterWorks('apt')" class="sub-filter-btn px-4 py-1.5 text-xs border border-line text-stone hover:text-ivory transition-colors">아파트/소형</button>
+          <button type="button" data-filter="S" onclick="filterWorks('S')" class="sub-filter-btn px-4 py-1.5 text-xs border border-line text-stone hover:text-ivory transition-colors">S</button>
+          <button type="button" data-filter="M" onclick="filterWorks('M')" class="sub-filter-btn px-4 py-1.5 text-xs border border-line text-stone hover:text-ivory transition-colors">M</button>
+          <button type="button" data-filter="L" onclick="filterWorks('L')" class="sub-filter-btn px-4 py-1.5 text-xs border border-line text-stone hover:text-ivory transition-colors">L</button>
+        </div>
+      </div>
+
+      <!-- 작업물 그리드 (비고 슬롯) -->
+      <div id="worksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </div>
+
+    <!-- [TAB 3] 요금 및 안내 -->
+    <div id="tab-rates" class="tab-panel space-y-10">
+      <div class="space-y-2 border-b border-line pb-6">
+        <p class="font-display text-xs tracking-[0.22em] text-bronze uppercase">Rates &amp; Guide</p>
+        <h2 class="font-serif text-2xl sm:text-3xl font-light text-ivory">요금 및 안내</h2>
+        <p class="text-xs sm:text-sm text-stone font-light">띄우기 추가금 및 층 추가금은 없습니다.</p>
+      </div>
+
+      <!-- 상단 2단: 노동비 / 가구비 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10">
+        <!-- 노동비 -->
+        <div class="oriental-card border border-line bg-surface/50 p-6 sm:p-8 flex flex-col gap-6">
+          <div class="flex items-center justify-between border-b border-line pb-3">
+            <h3 class="font-serif text-xl text-ivory">노동비</h3>
+            <span class="text-[11px] font-display tracking-[0.18em] text-bronze uppercase">Labor Cost</span>
+          </div>
+          <div class="divide-y divide-line/60 text-sm font-light">
+            <div class="py-3 flex items-center justify-between gap-4">
+              <div>
+                <p class="text-ivory">마당</p>
+                <p class="text-xs text-stone">마당 꾸미기는 자신 없는 편입니다.</p>
+              </div>
+              <span class="text-bronze shrink-0">12,000원</span>
+            </div>
+            <div class="py-3 flex items-center justify-between gap-4">
+              <p class="text-ivory">개인실 / 아파트</p>
+              <span class="text-bronze shrink-0">45,000원</span>
+            </div>
+            <div class="py-3 flex items-center justify-between gap-4">
+              <div>
+                <p class="text-ivory">소형 (S)</p>
+                <p class="text-xs text-stone">1층만 시공 · 복층 가능 · 지하 불가</p>
+              </div>
+              <span class="text-bronze shrink-0">70,000원</span>
+            </div>
+            <div class="py-3 flex items-center justify-between gap-4">
+              <div>
+                <p class="text-ivory">중형 (M)</p>
+                <p class="text-xs text-stone">1~2층 시공 추천 · 복층 가능 · 지하 불가</p>
+              </div>
+              <span class="text-bronze shrink-0">120,000원</span>
+            </div>
+            <div class="py-3 flex items-center justify-between gap-4">
+              <div>
+                <p class="text-ivory">대형 (L)</p>
+                <p class="text-xs text-stone">1~2층 시공 추천 · 복층 가능 · 지하 불가</p>
+              </div>
+              <span class="text-bronze shrink-0">165,000원</span>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-line text-xs text-stone font-light leading-relaxed space-y-1.5">
+            <p>· 정상 지불은 가구값(길) + 현금으로 진행됩니다.</p>
+            <p>· 작업이 느긋하며 아주 꼼꼼하지 않은 편입니다. 틈이나 대칭에 민감하신 분은 신청을 고려해 주세요.</p>
+            <p>· 대부분 띄우기를 필수로 사용하며 지하에서 띄워 시공하므로 지하 시공은 불가능합니다.</p>
+            <p>· 대형 카페 외벽, 중형 카페·온천 외벽, 시골풍 외벽 옥상 엘리베이터 시공 가능 (1인당 최대 2채 예약 가능)</p>
+          </div>
+        </div>
+
+        <!-- 가구비 + 연성교환 -->
+        <div class="flex flex-col gap-8">
+          <!-- 가구비 -->
+          <div class="oriental-card border border-line bg-surface/50 p-6 sm:p-8 space-y-6">
+            <div class="flex items-center justify-between border-b border-line pb-3">
+              <h3 class="font-serif text-xl text-ivory">가구비</h3>
+              <span class="text-[11px] font-display tracking-[0.18em] text-bronze uppercase">Furniture Cost</span>
+            </div>
+            <div class="divide-y divide-line/60 text-sm font-light">
+              <div class="py-3 flex items-center justify-between">
+                <span class="text-ivory">개인실 / 소형 (S)</span>
+                <span class="text-bronze">1,500만 길~</span>
+              </div>
+              <div class="py-3 flex items-center justify-between">
+                <span class="text-ivory">중형 (M)</span>
+                <span class="text-bronze">2,500만 길~</span>
+              </div>
+              <div class="py-3 flex items-center justify-between">
+                <span class="text-ivory">대형 (L)</span>
+                <span class="text-bronze">4,500만 길~</span>
+              </div>
+            </div>
+            <div class="text-xs text-stone font-light leading-relaxed space-y-1">
+              <p>· 가구비는 노동비와 별도로 준비해 주세요.</p>
+              <p>· 네온 벽걸이, 풀 관련 가구, 돌 바닥·계단은 따로 구해주시거나 길을 넉넉히 준비해 주세요.</p>
+            </div>
+          </div>
+
+          <!-- 연성교환 -->
+          <div class="oriental-card border border-line bg-surface/50 p-6 sm:p-8 space-y-4">
+            <div class="flex items-center justify-between border-b border-line pb-3">
+              <h3 class="font-serif text-xl text-ivory">연성교환 안내</h3>
+              <span class="text-[11px] font-display tracking-[0.18em] text-bronze uppercase">Exchange</span>
+            </div>
+            <ul class="space-y-2 text-xs sm:text-sm text-stone font-light leading-relaxed list-disc pl-4">
+              <li>단가를 맞춰서 문의해 주세요. 내용에 따라 거절될 수 있습니다.</li>
+              <li>연성교환 대상: 소형(S), 아파트, 개인실만 가능합니다.</li>
+              <li>연성교환은 상대방 작업물을 먼저 받은 뒤 시공을 진행합니다. (그림, 표지 디자인, 단편 소설, 3D 등)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 하단 3단: 추가금 / 빠른 마감 / 컨펌 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+        <!-- 추가금 -->
+        <div class="oriental-card border border-line bg-surface/40 p-6 sm:p-7 space-y-4">
+          <h3 class="font-serif text-lg text-ivory border-b border-line pb-2.5">추가금</h3>
+          <div class="space-y-2.5 text-sm font-light">
+            <div class="flex items-center justify-between">
+              <span class="text-stone">엘리베이터 시공</span>
+              <span class="text-ivory">2,000원</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-stone">샘플 비공개</span>
+              <span class="text-ivory">10,000원</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 빠른 마감 -->
+        <div class="oriental-card border border-line bg-surface/40 p-6 sm:p-7 space-y-4">
+          <h3 class="font-serif text-lg text-ivory border-b border-line pb-2.5">빠른 마감</h3>
+          <div class="space-y-2.5 text-xs sm:text-sm font-light text-stone leading-relaxed">
+            <p><span class="text-ivory">당일 마감:</span> 아파트 / 소형 1층만 사용 시 가능</p>
+            <p><span class="text-ivory">3일 이내:</span> 소형 25,000원 / 중형 35,000원 / 대형 70,000원</p>
+          </div>
+        </div>
+
+        <!-- 컨펌 규정 -->
+        <div class="oriental-card border border-line bg-surface/40 p-6 sm:p-7 space-y-4">
+          <h3 class="font-serif text-lg text-ivory border-b border-line pb-2.5">컨펌 규정</h3>
+          <div class="space-y-2 text-xs sm:text-sm font-light text-stone leading-relaxed">
+            <p>중~대공사 수준의 수정은 받지 않으며, 일부 가구 교체나 띄우기가 번거롭지 않은 가구 이동까지 가능합니다.</p>
+            <p>1~2회는 무료이며, 이후 가구 1개당 500원의 추가금이 발생합니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- [TAB 4] 신청서 양식 -->
+    <div id="tab-form" class="tab-panel space-y-8">
+      <div class="space-y-2 border-b border-line pb-6">
+        <p class="font-display text-xs tracking-[0.22em] text-bronze uppercase">Application Sheet</p>
+        <h2 class="font-serif text-2xl sm:text-3xl font-light text-ivory">신청서 양식</h2>
+        <p class="text-xs sm:text-sm text-stone font-light">카카오톡 오픈채팅방 입장 시 닉@서버로 부탁드립니다. 작성 후 PNG 사진으로 저장하여 전달해 주세요.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <!-- 입력 폼 -->
+        <div class="border border-line bg-surface/50 p-6 sm:p-8 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="block space-y-1.5">
+              <span class="text-xs text-stone">닉네임@서버</span>
+              <input id="fNick" type="text" placeholder="예) 돌쇠@카벙클" oninput="updateSheetPreview()" class="w-full bg-obsidian border border-line px-3.5 py-2.5 text-sm text-ivory placeholder:text-stone/40 focus:outline-none focus:border-bronze" />
+            </label>
+            <label class="block space-y-1.5">
+              <span class="text-xs text-stone">집 사이즈</span>
+              <select id="fSize" onchange="updateSheetPreview()" class="w-full bg-obsidian border border-line px-3.5 py-2.5 text-sm text-ivory focus:outline-none focus:border-bronze">
+                <option value="아파트/개인실 (45,000원)">아파트/개인실 (45,000원)</option>
+                <option value="S (70,000원)" selected>S (70,000원)</option>
+                <option value="M (120,000원)">M (120,000원)</option>
+                <option value="L (165,000원)">L (165,000원)</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="block space-y-1.5">
+            <span class="text-xs text-stone">마당 여부 (추가금 있음)</span>
+            <select id="fYard" onchange="updateSheetPreview()" class="w-full bg-obsidian border border-line px-3.5 py-2.5 text-sm text-ivory focus:outline-none focus:border-bronze">
+              <option value="X (시공 안 함)">X (시공 안 함)</option>
+              <option value="O (+12,000원)">O (+12,000원)</option>
+            </select>
+          </label>
+
+          <label class="block space-y-1.5">
+            <span class="text-xs text-stone">원하는 스타일</span>
+            <textarea id="fStyle" rows="3" placeholder="가능하면 실제 인테리어 자료가 편합니다. (예: 아침/밤, 어두운/밝은 느낌, 특정 색상, 동양풍, 고딕/엔틱, 서양풍, 가정집 등)" oninput="updateSheetPreview()" class="w-full bg-obsidian border border-line px-3.5 py-2.5 text-sm text-ivory placeholder:text-stone/40 focus:outline-none focus:border-bronze resize-none"></textarea>
+          </label>
+
+          <label class="block space-y-1.5">
+            <span class="text-xs text-stone">필요 공간과 요구사항</span>
+            <textarea id="fRooms" rows="3" placeholder="예: 거실, 침실, 테라스 등 / 특정 가구 사용 여부" oninput="updateSheetPreview()" class="w-full bg-obsidian border border-line px-3.5 py-2.5 text-sm text-ivory placeholder:text-stone/40 focus:outline-none focus:border-bronze resize-none"></textarea>
+          </label>
+
+          <label class="block space-y-1.5">
+            <span class="text-xs text-stone">천장 작업 / 시야 차단</span>
+            <textarea id="fCeiling" rows="2" placeholder="천장 뚫림 방지 / 벽 뚫림 방지 (화면을 돌렸을 때 벽이나 천장 위쪽이 보이는 현상 방지)" oninput="updateSheetPreview()" class="w-full bg-obsidian border border-line px-3.5 py-2.5 text-sm text-ivory placeholder:text-stone/40 focus:outline-none focus:border-bronze resize-none"></textarea>
+          </label>
+
+          <button type="button" onclick="downloadSheetPng()" class="w-full py-3.5 bg-bronze text-obsidian font-serif text-sm tracking-[0.1em] hover:bg-ivory transition-colors">
+            PNG 사진으로 저장
+          </button>
+        </div>
+
+        <!-- 실시간 시트 미리보기 -->
+        <div id="sheetPreviewCard" class="oriental-card border border-bronze/40 bg-obsidian p-6 sm:p-8 space-y-6">
+          <div class="flex items-start justify-between border-b border-line pb-4">
+            <div>
+              <p class="font-display text-[11px] tracking-[0.22em] text-bronze uppercase">FFXIV Housing Commission</p>
+              <h3 class="font-serif text-xl text-ivory mt-1">커미션 신청서</h3>
+            </div>
+            <span class="seal-stamp w-7 h-7 text-xs rounded-[2px]" aria-hidden="true">石</span>
+          </div>
+
+          <dl class="space-y-4 text-sm font-light">
+            <div class="grid grid-cols-3 gap-2 pb-3 border-b border-line/60">
+              <dt class="text-stone text-xs">닉네임@서버</dt>
+              <dd id="pNick" class="col-span-2 text-ivory break-words">-</dd>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pb-3 border-b border-line/60">
+              <dt class="text-stone text-xs">집 사이즈</dt>
+              <dd id="pSize" class="col-span-2 text-ivory">S (70,000원)</dd>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pb-3 border-b border-line/60">
+              <dt class="text-stone text-xs">마당 여부</dt>
+              <dd id="pYard" class="col-span-2 text-ivory">X (시공 안 함)</dd>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pb-3 border-b border-line/60">
+              <dt class="text-stone text-xs">원하는 스타일</dt>
+              <dd id="pStyle" class="col-span-2 text-ivory whitespace-pre-line break-words">-</dd>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pb-3 border-b border-line/60">
+              <dt class="text-stone text-xs">필요 공간 및 요구사항</dt>
+              <dd id="pRooms" class="col-span-2 text-ivory whitespace-pre-line break-words">-</dd>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <dt class="text-stone text-xs">천장 / 시야 차단</dt>
+              <dd id="pCeiling" class="col-span-2 text-ivory whitespace-pre-line break-words">-</dd>
+            </div>
+          </dl>
+
+          <div class="pt-3 border-t border-line flex items-center justify-between text-[11px] text-stone font-light">
+            <span>카톡방 입장 시 닉@서버로 부탁드립니다</span>
+            <span class="flex items-center gap-2">
+              <span class="font-brush text-sm tracking-[0.12em] text-bronze/90">하우징 깎는 돌쇠</span>
+              <span class="seal-stamp w-4 h-4 text-[9px] rounded-[1px]" aria-hidden="true">石</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- 3. 미니멀 푸터 -->
+  <footer class="border-t border-line py-10 px-5 sm:px-10 bg-obsidian mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone font-light">
+      <div class="flex items-center gap-3">
+        <span class="seal-stamp w-5 h-5 text-[10px] rounded-[2px]" aria-hidden="true">石</span>
+        <span class="font-brush text-lg tracking-[0.14em] text-ivory">하우징 깎는 돌쇠</span>
+        <span>·</span>
+        <span class="font-display tracking-[0.14em] uppercase">FFXIV Housing Commission</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="https://x.com/ChakssUd" target="_blank" rel="noopener noreferrer" class="hover:text-ivory transition-colors">X 계정</a>
+        <a href="https://open.kakao.com/o/szhjtrdf" target="_blank" rel="noopener noreferrer" class="hover:text-ivory transition-colors">카카오톡 문의</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden border border-bronze/60 bg-obsidian/95 text-ivory px-4 py-3 text-xs shadow-xl"></div>
+
+  <script>
+    const worksData = [
+      // 아파트/개인실 (최신순)
+      { id: '01', category: 'apt', label: '아파트/개인실', title: '아파트 / 개인실 작업물 #01', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2131639819671613639?a=f6uc8jyWY8IK7CIvUw0&s=20' },
+      { id: '02', category: 'apt', label: '아파트/개인실', title: '아파트 / 개인실 작업물 #02', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2128351581058060471/photo/1' },
+      { id: '03', category: 'apt', label: '아파트/개인실', title: '아파트 / 개인실 작업물 #03', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2125798329577796011/photo/1' },
+      { id: '04', category: 'apt', label: '아파트/개인실', title: '아파트 / 개인실 작업물 #04', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2104825994658132395/photo/1' },
+      { id: '05', category: 'apt', label: '아파트/개인실', title: '아파트 / 개인실 작업물 #05', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2107725724648132739/photo/1' },
+      { id: '06', category: 'apt', label: '아파트/개인실', title: '아파트 / 개인실 작업물 #06', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1942823771175543148/photo/1' },
+      { id: '07', category: 'apt', label: '아파트/개인실', title: '아파트 / 개인실 작업물 #07', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1887033532595495227/photo/1' },
+      { id: '08', category: 'apt', label: '아파트/개인실', title: '아파트 / 개인실 작업물 #08', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2108434122851164602/photo/1' },
+      { id: '09', category: 'apt', label: '아파트/개인실', title: '아파트 / 개인실 작업물 #09', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1956310833207918985/photo/1' },
+      { id: '10', category: 'apt', label: '아파트/개인실', title: '아파트 / 개인실 작업물 #10', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1925743298712363357/photo/1' },
+      // 소형 (S)
+      { id: '11', category: 'S', label: 'S', title: '소형 (S) 작업물 #01', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2133359202697711913/photo/1' },
+      { id: '12', category: 'S', label: 'S', title: '소형 (S) 작업물 #02', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2127350695397556340/photo/1' },
+      { id: '13', category: 'S', label: 'S', title: '소형 (S) 작업물 #03', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2122280926449426878/photo/1' },
+      { id: '14', category: 'S', label: 'S', title: '소형 (S) 작업물 #04', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2120835650987642883/photo/1' },
+      { id: '15', category: 'S', label: 'S', title: '소형 (S) 작업물 #05', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2112842219690582308/photo/1' },
+      { id: '16', category: 'S', label: 'S', title: '소형 (S) 작업물 #06', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083985609438429438/photo/1' },
+      { id: '17', category: 'S', label: 'S', title: '소형 (S) 작업물 #07', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083653882312532108/photo/1' },
+      { id: '18', category: 'S', label: 'S', title: '소형 (S) 작업물 #08', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083652302418878530/photo/1' },
+      { id: '19', category: 'S', label: 'S', title: '소형 (S) 작업물 #09', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083651467387506767/photo/1' },
+      { id: '20', category: 'S', label: 'S', title: '소형 (S) 작업물 #10', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083651090739089687/photo/1' },
+      { id: '21', category: 'S', label: 'S', title: '소형 (S) 작업물 #11', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083648423681798281/photo/1' },
+      { id: '22', category: 'S', label: 'S', title: '소형 (S) 작업물 #12', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083647602172768526/photo/1' },
+      { id: '23', category: 'S', label: 'S', title: '소형 (S) 작업물 #13', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083647386967253387/photo/1' },
+      { id: '24', category: 'S', label: 'S', title: '소형 (S) 작업물 #14', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083646904974692632/photo/1' },
+      { id: '25', category: 'S', label: 'S', title: '소형 (S) 작업물 #15', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083646694114423137/photo/1' },
+      { id: '26', category: 'S', label: 'S', title: '소형 (S) 작업물 #16', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083646391436652579/photo/1' },
+      { id: '27', category: 'S', label: 'S', title: '소형 (S) 작업물 #17', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083645343456211183/photo/1' },
+      { id: '28', category: 'S', label: 'S', title: '소형 (S) 작업물 #18', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1975844401214882249/photo/1' },
+      { id: '29', category: 'S', label: 'S', title: '소형 (S) 작업물 #19', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2092471851876503948/photo/1' },
+      { id: '30', category: 'S', label: 'S', title: '소형 (S) 작업물 #20', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083986335090835878/photo/1' },
+      { id: '31', category: 'S', label: 'S', title: '소형 (S) 작업물 #21', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1921775572943872118/photo/1' },
+      { id: '32', category: 'S', label: 'S', title: '소형 (S) 작업물 #22', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1917810799596429392/photo/1' },
+      { id: '33', category: 'S', label: 'S', title: '소형 (S) 작업물 #23', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1915268125312139683/photo/1' },
+      { id: '34', category: 'S', label: 'S', title: '소형 (S) 작업물 #24', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1911342957979910319/photo/1' },
+      { id: '35', category: 'S', label: 'S', title: '소형 (S) 작업물 #25', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1909899063824388226/photo/1' },
+      { id: '36', category: 'S', label: 'S', title: '소형 (S) 작업물 #26', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1909442710064578812/photo/1' },
+      { id: '37', category: 'S', label: 'S', title: '소형 (S) 작업물 #27', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1903976793524388212/photo/1' },
+      { id: '38', category: 'S', label: 'S', title: '소형 (S) 작업물 #28', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083652475282973163/photo/1' },
+      // 중형 (M)
+      { id: '39', category: 'M', label: 'M', title: '중형 (M) 작업물 #01', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2130663557423587639/photo/1' },
+      { id: '40', category: 'M', label: 'M', title: '중형 (M) 작업물 #02', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2125213768594735484/photo/1' },
+      { id: '41', category: 'M', label: 'M', title: '중형 (M) 작업물 #03', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2119642776724021597/photo/1' },
+      { id: '42', category: 'M', label: 'M', title: '중형 (M) 작업물 #04', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2090733596248342994/photo/1' },
+      { id: '43', category: 'M', label: 'M', title: '중형 (M) 작업물 #05', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2088088980776742937/photo/1' },
+      { id: '44', category: 'M', label: 'M', title: '중형 (M) 작업물 #06', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2086741946891178065/photo/1' },
+      { id: '45', category: 'M', label: 'M', title: '중형 (M) 작업물 #07', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2084989266720096718/photo/1' },
+      { id: '46', category: 'M', label: 'M', title: '중형 (M) 작업물 #08', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083986107881161127/photo/1' },
+      { id: '47', category: 'M', label: 'M', title: '중형 (M) 작업물 #09', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083985819342426127/photo/1' },
+      { id: '48', category: 'M', label: 'M', title: '중형 (M) 작업물 #10', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083653289368023152/photo/1' },
+      { id: '49', category: 'M', label: 'M', title: '중형 (M) 작업물 #11', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083652872508772766/photo/1' },
+      { id: '50', category: 'M', label: 'M', title: '중형 (M) 작업물 #12', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083652688672387282/photo/1' },
+      { id: '51', category: 'M', label: 'M', title: '중형 (M) 작업물 #13', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083651911228788836/photo/1' },
+      { id: '52', category: 'M', label: 'M', title: '중형 (M) 작업물 #14', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083651643783180636/photo/1' },
+      { id: '53', category: 'M', label: 'M', title: '중형 (M) 작업물 #15', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083651269428932792/photo/1' },
+      { id: '54', category: 'M', label: 'M', title: '중형 (M) 작업물 #16', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083650497844756722/photo/1' },
+      { id: '55', category: 'M', label: 'M', title: '중형 (M) 작업물 #17', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083650055840637133/photo/1' },
+      { id: '56', category: 'M', label: 'M', title: '중형 (M) 작업물 #18', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083649066110685527/photo/1' },
+      { id: '57', category: 'M', label: 'M', title: '중형 (M) 작업물 #19', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083647196394828176/photo/1' },
+      { id: '58', category: 'M', label: 'M', title: '중형 (M) 작업물 #20', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083645976959762522/photo/1' },
+      { id: '59', category: 'M', label: 'M', title: '중형 (M) 작업물 #21', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1972248988788334605/photo/1' },
+      { id: '60', category: 'M', label: 'M', title: '중형 (M) 작업물 #22', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1925527243214004518/photo/1' },
+      { id: '61', category: 'M', label: 'M', title: '중형 (M) 작업물 #23', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1924328684590449039/photo/1' },
+      { id: '62', category: 'M', label: 'M', title: '중형 (M) 작업물 #24', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1920679213687787788/photo/1' },
+      // 대형 (L)
+      { id: '63', category: 'L', label: 'L', title: '대형 (L) 작업물 #01', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2126556117916611048' },
+      { id: '64', category: 'L', label: 'L', title: '대형 (L) 작업물 #02', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2123985309914595771/photo/1' },
+      { id: '65', category: 'L', label: 'L', title: '대형 (L) 작업물 #03', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2115347381470552226/photo/1' },
+      { id: '66', category: 'L', label: 'L', title: '대형 (L) 작업물 #04', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083653468162781238/photo/1' },
+      { id: '67', category: 'L', label: 'L', title: '대형 (L) 작업물 #05', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083650901009686606/photo/1' },
+      { id: '68', category: 'L', label: 'L', title: '대형 (L) 작업물 #06', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083649676369363277/photo/1' },
+      { id: '69', category: 'L', label: 'L', title: '대형 (L) 작업물 #07', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083648797671092297/photo/1' },
+      { id: '70', category: 'L', label: 'L', title: '대형 (L) 작업물 #08', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083647854523105777/photo/1' },
+      { id: '71', category: 'L', label: 'L', title: '대형 (L) 작업물 #09', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2047320494425407925/photo/1' },
+      { id: '72', category: 'L', label: 'L', title: '대형 (L) 작업물 #10', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1910530397366346128/photo/1' },
+      { id: '73', category: 'L', label: 'L', title: '대형 (L) 작업물 #11', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1907016348623859934/photo/1' },
+      { id: '74', category: 'L', label: 'L', title: '대형 (L) 작업물 #12', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1907016456078012823/photo/1' },
+      { id: '75', category: 'L', label: 'L', title: '대형 (L) 작업물 #13', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/1883904930714648676/photo/1' },
+      { id: '76', category: 'L', label: 'L', title: '대형 (L) 작업물 #14', desc: 'X(트위터)에서 상세 사진을 확인하세요.', url: 'https://x.com/ChakssUd/status/2083653645388943750/photo/1' },
+    ];
+
+    let currentSubfilter = 'all';
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function switchMainTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.main-tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === tabName);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderWorks() {
+      const grid = document.getElementById('worksGrid');
+      const filtered = currentSubfilter === 'all'
+        ? worksData
+        : worksData.filter((item) => item.category === currentSubfilter);
+
+      grid.innerHTML = filtered.map((item) => {
+        const hasUrl = Boolean(item.url);
+
+        if (hasUrl) {
+          // X(트위터) /photo/1 및 쿼리스트링을 제거해 임베드 표준 URL로 변환
+          const cleanTweetUrl = item.url.replace(/\/photo\/\d+.*$/, '').split('?')[0];
+          return `
+            <div class="oriental-card border border-line bg-surface/40 overflow-hidden flex flex-col">
+              <div class="p-4 border-b border-line flex items-center justify-between gap-2 bg-obsidian/40">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="font-display text-sm text-bronze tracking-[0.15em] shrink-0">${item.id}</span>
+                  <p class="text-xs sm:text-sm text-ivory font-light truncate">${item.title}</p>
+                </div>
+                <span class="text-[10px] border border-bronze/40 text-bronze px-2.5 py-0.5 shrink-0">${item.label}</span>
+              </div>
+              <div class="twitter-embed-wrapper bg-obsidian/60 p-3 flex-1 flex items-center justify-center min-h-[260px]">
+                <blockquote class="twitter-tweet" data-theme="dark" data-dnt="true">
+                  <a href="${cleanTweetUrl}">X에서 작업물 보기</a>
+                </blockquote>
+              </div>
+              <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 text-[11px] text-center text-stone hover:text-ivory border-t border-line bg-obsidian/30 transition-colors">
+                X 원본 게시물에서 크게 보기 ↗
+              </a>
+            </div>
+          `;
+        }
+
+        // 비고 상태 (S, M, L 준비 중 슬롯)
+        return `
+          <div class="oriental-card border border-line bg-surface/40 overflow-hidden group">
+            <div class="aspect-[4/3] bg-obsidian/80 border-b border-line flex flex-col items-center justify-center p-6 text-center">
+              <span class="font-display text-3xl text-bronze/40 tracking-[0.2em]">${item.id}</span>
+              <span class="text-[11px] text-stone/70 mt-2">IMAGE EMPTY</span>
+            </div>
+            <div class="p-5 flex items-center justify-between gap-2">
+              <div>
+                <p class="text-sm text-ivory font-light">${item.title}</p>
+                <p class="text-xs text-stone mt-0.5">${item.desc}</p>
+              </div>
+              <span class="text-[10px] border border-bronze/40 text-bronze px-2.5 py-1 shrink-0">${item.label}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 탭 전환/필터 변경 후 트위터 임베드 위젯 다시 로드
+      if (window.twttr && window.twttr.widgets) {
+        window.twttr.widgets.load(grid);
+      }
+    }
+
+    function filterWorks(category) {
+      currentSubfilter = category;
+      document.querySelectorAll('.sub-filter-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.filter === category);
+      });
+      renderWorks();
+    }
+
+    function updateSheetPreview() {
+      document.getElementById('pNick').textContent = document.getElementById('fNick').value.trim() || '-';
+      document.getElementById('pSize').textContent = document.getElementById('fSize').value;
+      document.getElementById('pYard').textContent = document.getElementById('fYard').value;
+      document.getElementById('pStyle').textContent = document.getElementById('fStyle').value.trim() || '-';
+      document.getElementById('pRooms').textContent = document.getElementById('fRooms').value.trim() || '-';
+      document.getElementById('pCeiling').textContent = document.getElementById('fCeiling').value.trim() || '-';
+    }
+
+    function wrapText(ctx, text, maxWidth) {
+      const lines = [];
+      String(text || '-').split('\n').forEach((rawLine) => {
+        let line = '';
+        for (const ch of rawLine) {
+          const test = line + ch;
+          if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+            lines.push(line);
+            line = ch;
+          } else {
+            line = test;
+          }
+        }
+        lines.push(line || '');
+      });
+      return lines;
+    }
+
+    function downloadSheetPng() {
+      const nick = document.getElementById('fNick').value.trim() || '-';
+      const size = document.getElementById('fSize').value;
+      const yard = document.getElementById('fYard').value;
+      const style = document.getElementById('fStyle').value.trim() || '-';
+      const rooms = document.getElementById('fRooms').value.trim() || '-';
+      const ceiling = document.getElementById('fCeiling').value.trim() || '-';
+
+      const rows = [
+        ['닉네임@서버', nick],
+        ['집 사이즈', size],
+        ['마당 여부', yard],
+        ['원하는 스타일', style],
+        ['필요 공간 및 요구사항', rooms],
+        ['천장 / 시야 차단', ceiling],
+      ];
+
+      const canvas = document.createElement('canvas');
+      const W = 900;
+      const ctx = canvas.getContext('2d');
+      ctx.font = '20px "Noto Sans KR", sans-serif';
+
+      const wrappedRows = rows.map(([k, v]) => [k, wrapText(ctx, v, 560)]);
+      let totalH = 220;
+      wrappedRows.forEach(([, lines]) => {
+        totalH += Math.max(54, lines.length * 30 + 28);
+      });
+      totalH += 80;
+
+      canvas.width = W;
+      canvas.height = totalH;
+
+      // 배경
+      ctx.fillStyle = '#0E0E0D';
+      ctx.fillRect(0, 0, W, totalH);
+
+      // 외곽 테두리
+      ctx.strokeStyle = 'rgba(179, 154, 112, 0.5)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(32, 32, W - 64, totalH - 64);
+
+      // 동양풍 모서리 장식
+      ctx.strokeStyle = '#B39A70';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(32, 56); ctx.lineTo(32, 32); ctx.lineTo(56, 32);
+      ctx.moveTo(W - 56, totalH - 32); ctx.lineTo(W - 32, totalH - 32); ctx.lineTo(W - 32, totalH - 56);
+      ctx.stroke();
+
+      // 헤더
+      ctx.fillStyle = '#B39A70';
+      ctx.font = '16px "Cormorant Garamond", serif';
+      ctx.fillText('FFXIV HOUSING COMMISSION', 68, 86);
+
+      ctx.fillStyle = '#E8E3D9';
+      ctx.font = '34px "Noto Serif KR", serif';
+      ctx.fillText('커미션 신청서', 68, 130);
+
+      // 낙관
+      ctx.fillStyle = 'rgba(168, 66, 61, 0.16)';
+      ctx.strokeStyle = 'rgba(168, 66, 61, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.fillRect(W - 112, 86, 44, 44);
+      ctx.strokeRect(W - 112, 86, 44, 44);
+      ctx.fillStyle = '#D46A64';
+      ctx.font = '24px "Noto Serif KR", serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('石', W - 90, 116);
+      ctx.textAlign = 'left';
+
+      // 구분선
+      ctx.strokeStyle = 'rgba(232, 227, 217, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(68, 158);
+      ctx.lineTo(W - 68, 158);
+      ctx.stroke();
+
+      let y = 198;
+      wrappedRows.forEach(([label, lines], idx) => {
+        ctx.fillStyle = '#9C968B';
+        ctx.font = '18px "Noto Sans KR", sans-serif';
+        ctx.fillText(label, 68, y);
+
+        ctx.fillStyle = '#E8E3D9';
+        ctx.font = '20px "Noto Sans KR", sans-serif';
+        lines.forEach((line, i) => {
+          ctx.fillText(line, 270, y + i * 30);
+        });
+
+        y += Math.max(54, lines.length * 30 + 28);
+        if (idx < wrappedRows.length - 1) {
+          ctx.strokeStyle = 'rgba(232, 227, 217, 0.08)';
+          ctx.beginPath();
+          ctx.moveTo(68, y - 24);
+          ctx.lineTo(W - 68, y - 24);
+          ctx.stroke();
+        }
+      });
+
+      // 푸터
+      ctx.fillStyle = '#9C968B';
+      ctx.font = '15px "Noto Sans KR", sans-serif';
+      ctx.fillText('카톡방 입장 시 닉@서버로 부탁드립니다', 68, totalH - 58);
+
+      ctx.fillStyle = '#B39A70';
+      ctx.textAlign = 'right';
+      ctx.font = '22px "Song Myung", "Noto Serif KR", serif';
+      ctx.fillText('하우징 깎는 돌쇠', W - 68, totalH - 58);
+
+      const link = document.createElement('a');
+      link.download = `하우징_신청서_${nick.replace(/[^a-zA-Z0-9가-힣@_-]/g, '') || '작성본'}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('신청서 PNG 이미지가 저장되었습니다.');
+    }
+
+    renderWorks();
+  </script>
+</body>
+</html>
