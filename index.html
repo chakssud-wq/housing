@@ -162,23 +162,9 @@
     .twitter-embed-wrapper iframe:hover {
       filter: saturate(0.85) sepia(0.05) contrast(1);
     }
-
-    /* 좌측 상단 BGM 버튼 미세 펄스 */
-    @keyframes bgmPulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(210, 184, 137, 0.35); }
-      50% { box-shadow: 0 0 0 5px rgba(210, 184, 137, 0); }
-    }
-    .bgm-btn.playing {
-      border-color: #D2B889;
-      color: #D2B889;
-      animation: bgmPulse 2.4s infinite;
-    }
   </style>
 </head>
 <body class="hanok-bg-pattern antialiased selection:bg-bronze selection:text-obsidian min-h-screen flex flex-col">
-
-  <!-- 숨겨진 유튜브 BGM 플레이어 컨테이너 -->
-  <div id="yt-bgm-player" class="fixed bottom-0 left-0 w-52 h-32 opacity-0 pointer-events-none -z-10" aria-hidden="true"></div>
 
   <!-- 은은한 동양풍 워터마크 레이어 -->
   <div class="dragon-watermark" aria-hidden="true"></div>
@@ -187,19 +173,6 @@
   <header id="siteHeader" class="sticky top-0 z-40 border-b border-line bg-obsidian/90 backdrop-blur-md transition-all duration-300">
     <div class="max-w-7xl mx-auto px-5 sm:px-10 h-20 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3 min-w-0">
-        <!-- 좌측 상단 BGM 재생/정지 버튼 -->
-        <button id="bgmToggleBtn" type="button" onclick="toggleBgm()" title="BGM 재생 / 정지" aria-label="BGM 재생 또는 정지"
-          class="bgm-btn shrink-0 w-8 h-8 rounded-full border border-line bg-surface/90 text-stone hover:text-ivory hover:border-bronze flex items-center justify-center transition-all">
-          <!-- 재생 아이콘 (정지 상태일 때 표시) -->
-          <svg id="bgmPlayIcon" class="w-3.5 h-3.5 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M8 5v14l11-7z"/>
-          </svg>
-          <!-- 정지 아이콘 (재생 상태일 때 표시) -->
-          <svg id="bgmPauseIcon" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-          </svg>
-        </button>
-
         <!-- 브랜드 마크 -->
         <button type="button" onclick="switchMainTab('notice')" class="flex items-center gap-3 group text-left shrink-0">
           <span class="seal-stamp w-6 h-6 text-[11px] rounded-[2px] shrink-0" aria-hidden="true">石</span>
@@ -234,18 +207,23 @@
     <!-- [TAB 1] 공지 -->
     <div id="tab-notice" class="tab-panel active space-y-10">
       <section class="pb-10 border-b border-line space-y-4">
-        <div class="flex items-center gap-3">
-          <span class="inline-block w-6 h-[1px] bg-bronze/80"></span>
-          <p class="font-display text-xs sm:text-sm tracking-[0.26em] text-bronze uppercase">FFXIV Housing Commission</p>
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div class="space-y-4">
+            <div class="flex items-center gap-3">
+              <span class="inline-block w-6 h-[1px] bg-bronze/80"></span>
+              <p class="font-display text-xs sm:text-sm tracking-[0.26em] text-bronze uppercase">FFXIV Housing Commission</p>
+            </div>
+            <div class="flex items-center gap-3.5">
+              <h1 class="font-brush text-4xl sm:text-6xl text-ivory tracking-[0.08em]">하우징 깎는 돌쇠</h1>
+              <span class="seal-stamp w-8 h-8 text-sm rounded-[2px] shrink-0" title="돌쇠">石</span>
+            </div>
+            <p class="text-sm sm:text-base text-stone font-normal leading-relaxed max-w-2xl">
+              신청 전 공지사항과 요금 및 안내를 꼭 확인해 주세요. 모든 문의는 하단의 카카오톡 오픈채팅으로만 받습니다.
+            </p>
+          </div>
         </div>
-        <div class="flex items-center gap-3.5">
-          <h1 class="font-brush text-4xl sm:text-6xl text-ivory tracking-[0.08em]">하우징 깎는 돌쇠</h1>
-          <span class="seal-stamp w-8 h-8 text-sm rounded-[2px] shrink-0" title="돌쇠">石</span>
-        </div>
-        <p class="text-sm sm:text-base text-stone font-normal leading-relaxed max-w-2xl">
-          신청 전 공지사항과 요금 및 안내를 꼭 확인해 주세요. 모든 문의는 하단의 카카오톡 오픈채팅으로만 받습니다.
-        </p>
       </section>
+
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <!-- 커미션 슬롯 및 작업 일정 -->
@@ -974,86 +952,6 @@
       link.click();
       showToast('신청서 PNG 이미지가 저장되었습니다.');
     }
-
-    // ★ 유튜브 BGM 설정: 아래 VIDEO_ID를 원하시는 유튜브 영상의 ID(v= 뒤 문자열)로 바꿔주세요.
-    const YOUTUBE_BGM_ID = 'NSgFj_Mf9ac';
-    let ytPlayer = null;
-    let isBgmPlaying = false;
-    let userUnlockedBgm = false;
-
-    function updateBgmUi(playing) {
-      isBgmPlaying = playing;
-      const btn = document.getElementById('bgmToggleBtn');
-      const playIcon = document.getElementById('bgmPlayIcon');
-      const pauseIcon = document.getElementById('bgmPauseIcon');
-      if (!btn || !playIcon || !pauseIcon) return;
-
-      btn.classList.toggle('playing', playing);
-      playIcon.classList.toggle('hidden', playing);
-      pauseIcon.classList.toggle('hidden', !playing);
-    }
-
-    function toggleBgm() {
-      if (!ytPlayer || typeof ytPlayer.playVideo !== 'function') {
-        showToast('BGM을 불러오는 중입니다. 잠시 후 다시 눌러주세요.');
-        return;
-      }
-      userUnlockedBgm = true;
-      if (isBgmPlaying) {
-        ytPlayer.pauseVideo();
-        updateBgmUi(false);
-      } else {
-        if (typeof ytPlayer.unMute === 'function') ytPlayer.unMute();
-        if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(45);
-        ytPlayer.playVideo();
-        updateBgmUi(true);
-      }
-    }
-
-    // YouTube IFrame API 로드
-    const ytScript = document.createElement('script');
-    ytScript.src = 'https://www.youtube.com/iframe_api';
-    document.head.appendChild(ytScript);
-
-    window.onYouTubeIframeAPIReady = function () {
-      ytPlayer = new YT.Player('yt-bgm-player', {
-        height: '128',
-        width: '208',
-        videoId: YOUTUBE_BGM_ID,
-        playerVars: {
-          autoplay: 1,
-          loop: 1,
-          playlist: YOUTUBE_BGM_ID,
-          controls: 0,
-          disablekb: 1,
-          playsinline: 1,
-        },
-        events: {
-          onReady: (e) => {
-            e.target.unMute();
-            e.target.setVolume(45); // 은은한 배경음 볼륨 (0~100)
-            e.target.playVideo();
-          },
-          onStateChange: (e) => {
-            if (e.data === YT.PlayerState.PLAYING) {
-              updateBgmUi(true);
-            } else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) {
-              updateBgmUi(false);
-            }
-          },
-        },
-      });
-    };
-
-    // 브라우저 자동 재생 차단 시 첫 화면 클릭에서 한 번만 재생 시도
-    document.addEventListener('click', () => {
-      if (!userUnlockedBgm && ytPlayer && typeof ytPlayer.playVideo === 'function' && !isBgmPlaying) {
-        userUnlockedBgm = true;
-        if (typeof ytPlayer.unMute === 'function') ytPlayer.unMute();
-        if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(45);
-        ytPlayer.playVideo();
-      }
-    }, { once: true });
 
     renderWorks();
   </script>
